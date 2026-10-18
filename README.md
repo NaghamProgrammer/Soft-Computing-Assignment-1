@@ -94,7 +94,7 @@ penalizedFitness = rawFitness + penaltyFactor * violation
 
 (For a maximization problem the penalty is subtracted instead.)
 
-**CVRP example.** A vehicle has capacity 15 but its route carries 18 units, so the excess demand is 3. If the route cost is 120 and `penaltyFactor = 10`:
+**CVRP example.** A vehicle has capacity 15 but its route carries 18 units, so the excess demand is 3. If the route cost is 120 and `penaltyFactor = 10` this is just an example the value for the factor will be decided by the person who implements this part:
 
 | | Value |
 |---|---|
