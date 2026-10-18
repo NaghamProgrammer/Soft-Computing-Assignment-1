@@ -125,7 +125,7 @@ The algorithm uses configurable hyperparameters with defaults. If a problem does
 | Population size (`popSize`) | 50 |
 | Crossover probability (`Pc`) | 0.9 |
 | Mutation probability (`Pm`) | 0.05 |
-| Maximum iterations (`maxIterations`) | To be defined |
+| Maximum iterations (`maxIterations`) | 150 |
 
 The values for population size, crossover probability, and mutation probability follow the values chosen from the lecture material (Lec 2 Slide 10).
 
