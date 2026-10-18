@@ -1,245 +1,179 @@
-# Genetic Algorithm Toolbox and CVRP Solver
+# Genetic Algorithm Toolbox
+
+A modular, object-oriented Genetic Algorithm (GA) toolbox implemented in Java for solving optimization problems. The toolbox is demonstrated by solving the **Capacitated Vehicle Routing Problem (CVRP)**.
+
+The toolbox is designed to be reusable: the GA itself does not depend on CVRP-specific logic. Instead, each optimization problem supplies its own fitness evaluation and feasibility-checking functions.
 
 ## 1. Project Overview
 
-This project implements a modular, object-oriented Genetic Algorithm (GA) toolbox in Java and demonstrates its use by solving the Capacitated Vehicle Routing Problem (CVRP).
+The project has two main parts:
 
-The project consists of two main parts:
+- **GA Toolbox:** Provides chromosome representations, selection, crossover, mutation, replacement, feasibility checking, and infeasibility handling.
+- **CVRP Application:** Defines the CVRP problem, evaluates route costs, checks vehicle-capacity constraints, and displays the resulting solution.
 
-- **GA Toolbox:** A reusable library that supports different chromosome representations, selection methods, crossover methods, mutation methods, replacement methods, and infeasibility handling.
-- **CVRP Solver:** An application that uses the GA toolbox to find a feasible CVRP solution with a low total routing cost.
+The application displays the CVRP solution directly. GA configuration is performed in code rather than through interactive menus.
 
-The GA toolbox is independent of CVRP-specific logic. Problem-specific behavior, including chromosome creation, fitness evaluation, and feasibility checking, is supplied through appropriate interfaces and implementations.
+## 2. Genetic Algorithm Workflow
 
-The toolbox also validates its configuration to prevent incompatible combinations of chromosome representations and genetic operators.
+The algorithm starts by generating a random initial population. It then repeatedly selects parents, applies genetic operators, checks feasibility, and updates the population until the maximum number of iterations is reached.
 
-## 2. Program Execution and Configuration
+```mermaid
+flowchart TD
+    A["Configure GA and problem-specific functions"] --> B["Validate operator compatibility"]
+    B --> C["Generate random initial population"]
+    C --> D["Evaluate fitness and check feasibility"]
+    D --> E{"Maximum iterations reached?"}
+    E -- Yes --> F["Return the best solution"]
+    E -- No --> G["Select parents"]
+    G --> H{"Apply crossover?"}
+    H -- Yes --> I["Perform crossover"]
+    H -- No --> J["Keep selected offspring"]
+    I --> K["Check feasibility after crossover"]
+    K --> L["Penalize infeasible offspring"]
+    L --> M{"Apply mutation?"}
+    J --> M
+    M -- Yes --> N["Perform mutation"]
+    M -- No --> O["Continue with current offspring"]
+    N --> P["Check feasibility after mutation"]
+    P --> Q["Penalize if still infeasible"]
+    O --> R["Evaluate/update fitness as needed"]
+    Q --> R
+    R --> S["Apply replacement strategy"]
+    S --> E
+```
 
-The program does not require interactive menus. The CVRP application configures and executes the GA toolbox through code, then displays the resulting CVRP solution.
+### Why is feasibility checked twice?
 
-### 2.1. Hyperparameter Configuration
+Feasibility is checked at **two separate stages** because crossover and mutation can each change a chromosome and cause it to violate the problem's constraints.
 
-The toolbox provides default hyperparameter values through `GAConfig`. Users can override these values by explicitly specifying custom values in their code. Any hyperparameter not explicitly configured uses its default value.
+1. **After crossover:** Check each resulting offspring. If an offspring is infeasible, apply the selected penalty mechanism.
+2. **After mutation, if mutation occurs:** Check the modified offspring again. Mutation may create a constraint violation, or it may repair an existing one.
 
-The following default values are based on the typical values mentioned in Lecture 2, Slide 10.
+The second check is important because a chromosome that was infeasible after crossover may become feasible after mutation. In that case, its fitness should be evaluated without the infeasibility penalty.
 
-| Hyperparameter | Default value | Description |
-|---|---:|---|
-| `popSize` | 50 | Number of individuals in the population |
-| `Pc` | 0.9 | Crossover probability |
-| `Pm` | 0.05 | Mutation probability |
-| `maxIterations` | To be defined | Maximum number of iterations before termination |
+If mutation does not occur, there is no new mutation stage to check. The offspring retains the feasibility status established after crossover, assuming no other operation has changed it.
 
-The default value of `maxIterations` must be established during implementation.
+The fitness used by selection and replacement must reflect the chromosome's **current state** and whether it is feasible.
 
-The toolbox validates hyperparameters before execution. For example, probabilities must be within the range [0, 1], and population size must be positive.
+## 3. Handling Infeasible Solutions: Penalty Method
 
-### 2.2. Running the CVRP Solver
+The toolbox uses a **penalty method**, rather than discarding infeasible solutions (also called a death-penalty approach).
 
-The CVRP application configures the GA toolbox using its problem-specific components:
+### Why not discard infeasible solutions?
 
-- `CVRPChromosomeFactory` creates chromosomes appropriate for the CVRP representation.
-- `CVRPFitness` evaluates candidate solutions.
-- `CVRPFeasibility` checks whether candidate solutions satisfy the CVRP constraints.
+Discarding an infeasible offspring immediately removes it from the population. If many offspring are infeasible, repeatedly discarding them can reduce the population size unless the algorithm generates additional individuals to replace them.
 
-The application also configures the selection, crossover, mutation, replacement, and infeasibility-handling strategies.
+A shrinking population can reduce genetic diversity and make the search less effective.
 
-The user does not need to choose these components through a menu. They are configured in the application's code.
+### Why use a penalty instead?
 
-Other optimization problems can reuse the toolbox by providing their own chromosome factory, fitness function, feasibility checker, and compatible genetic operators.
+Instead of immediately removing an infeasible solution, the toolbox applies a penalty that makes it less desirable during selection.
 
-### 2.3. Displaying the Result
+This has two important effects:
 
-After the GA terminates, `Main` uses `CVRPSolutionPrinter` to display the resulting CVRP solution.
+- **Reduced selection chance:** The penalty worsens the solution's fitness or selection score, making it less likely to be selected than a comparable feasible solution.
+- **Opportunity for improvement:** The solution is not automatically assigned a zero chance of selection or removed from the population. It may be selected again and become feasible through a later crossover or mutation.
 
-The output should include the routes, total routing cost, and feasibility status as appropriate.
+For example, a CVRP chromosome may initially produce a route whose total demand exceeds a vehicle's capacity. The penalty discourages the algorithm from favoring that solution. However, a subsequent genetic operation could rearrange customers among routes and produce a capacity-feasible solution.
 
-The objective is to find a feasible solution with a low total routing cost.
+This approach preserves potentially useful genetic material while encouraging the population to move toward feasible solutions.
 
-## 3. Under-the-Hood Genetic Algorithm Flow
+**Important:** The penalty must be incorporated consistently into fitness evaluation and selection. Since CVRP is a minimization problem, the implementation must ensure that penalized solutions are treated as worse than comparable feasible solutions. The exact penalty calculation should be defined in the infeasibility handler.
 
-### 3.1. Configuration and Initialization
+## 4. GA Configuration
 
-1. Read the hyperparameters from `GAConfig`, using defaults for any values not explicitly specified.
-2. Receive the chromosome factory, fitness function, feasibility checker, and selected strategies.
-3. Validate the hyperparameters and verify that the selected crossover and mutation operators support the chromosome representation.
-4. Check any additional requirements of the configured operators, such as valid permutation encoding for order crossover.
-5. Generate an initial population of `popSize` random individuals using the chromosome factory.
-6. Evaluate the initial population and handle infeasible individuals using the configured infeasibility handler.
+The algorithm uses configurable hyperparameters with defaults. If a problem does not override a parameter, the toolbox uses the corresponding default value.
 
-If the configuration is invalid, the toolbox should report a clear error before the evolutionary process begins.
+| Hyperparameter | Default |
+|---|---:|
+| Population size (`popSize`) | 50 |
+| Crossover probability (`Pc`) | 0.9 |
+| Mutation probability (`Pm`) | 0.05 |
+| Maximum iterations (`maxIterations`) | To be defined |
 
-### 3.2. Selection
+The values for population size, crossover probability, and mutation probability follow the values chosen from the lecture material (Lec 2 Slide 10).
 
-The toolbox supports two selection methods:
+Configuration is performed in code. The configuration is validated before the algorithm begins, including checking that the selected operators support the chosen chromosome representation.
 
-- **Roulette Wheel Selection**
-- **Tournament Selection**
+## 5. Chromosome Representations
 
-Both implement `SelectionStrategy`. The core GA delegates individual selection to the configured strategy.
+The toolbox supports three representations:
 
-Selection must account for the minimization objective when interpreting fitness values.
+- **Binary chromosome:** Represents a solution using binary values.
+- **Integer chromosome:** Represents a solution using integer values.
+- **Floating-point chromosome:** Represents a solution using real-valued genes.
 
-### 3.3. Crossover
+The representation is independent of the optimization problem. The appropriate chromosome factory generates individuals for the problem being solved.
 
-The toolbox supports two crossover methods:
+Not every genetic operator is valid for every representation. For example, bit-flip mutation is intended for binary chromosomes, while order crossover requires a valid permutation-based encoding.
 
-- **Multi-point Crossover**
-- **Order Crossover**
+## 6. Genetic Operators
 
-Both implement `CrossoverStrategy`.
+### Selection
 
-The crossover probability `Pc` determines whether crossover is performed. The selected strategy defines how parent chromosomes produce offspring.
+Two selection strategies are provided:
 
-The `CrossoverStrategy` interface includes a `supports(...)` method that declares whether the operator supports the configured chromosome representation.
+- **Roulette-wheel selection:** Selects individuals according to their relative selection scores.
+- **Tournament selection:** Selects the best individual from a randomly chosen subset of the population.
 
-Before execution, the GA checks this compatibility. The crossover implementation should also perform runtime checks to prevent invalid calls.
+### Crossover
 
-Compatibility includes operator-specific requirements. For example, order crossover requires an appropriate permutation-based encoding; merely using an integer chromosome does not guarantee that the encoding is valid for order crossover.
+Two crossover strategies are provided:
 
-### 3.4. Feasibility and Penalty Handling
+- **Multi-point crossover:** Exchanges genetic material between parents at multiple crossover points.
+- **Order crossover:** Constructs offspring while preserving the relative ordering of elements from permutation-based parents.
 
-Infeasible individuals are handled through a penalty-based approach rather than automatically being discarded.
+Order crossover is appropriate only when the chromosome encoding and parent values satisfy its permutation requirements.
 
-This approach was selected because:
+### Mutation
 
-- Discarding infeasible individuals can reduce the population size.
-- Penalties allow infeasible individuals to remain in the evolutionary process while reducing their preference for selection when appropriate.
-- Infeasible individuals may become feasible after subsequent genetic operations.
+Three mutation strategies are provided:
 
-`InfeasibilityHandler` defines the abstraction for handling infeasible individuals, and `PenaltyHandler` implements the penalty-based approach.
+- **Bit-flip mutation:** For each binary gene, generate a random number \(r \in [0,1]\). If \(r \leq P_m\), flip the bit; otherwise, leave it unchanged.
+- **Swap mutation:** Swaps the positions of selected genes.
+- **Uniform mutation:** Replaces selected genes with values sampled uniformly from the permitted range.
 
-The penalty calculation must be consistent with the objective of minimizing routing cost and with the fitness values used by selection and replacement.
+Each mutation strategy must validate that it supports the chromosome representation and the encoding constraints it requires.
 
-### 3.5. Mutation
+### Replacement
 
-The toolbox supports three mutation methods:
+Two replacement strategies are provided:
 
-- **Bit-flip Mutation**
-- **Swap Mutation**
-- **Uniform Mutation**
+- **Generational replacement:** Replaces the existing population with the newly generated population.
+- **Steady-state replacement:** Replaces selected individuals in the existing population with new offspring.
 
-All implement `MutationStrategy`.
+## 7. Operator Compatibility and Validation
 
-The `MutationStrategy` interface includes a `supports(...)` method that declares whether the operator supports the configured chromosome representation.
+The toolbox prevents incompatible configurations before the GA starts.
 
-Before execution, the GA checks this compatibility. Each mutation implementation should also perform runtime checks to protect against invalid calls.
+For example, selecting `BitFlipMutation` for an `IntegerChromosome` should produce a clear configuration error rather than silently applying an invalid operation.
 
-For bit-flip mutation, the procedure is:
+The design uses:
 
-1. Iterate over each bit in the chromosome.
-2. Generate a random number `r` between 0 and 1.
-3. If `r <= Pm`, flip the bit.
-4. Otherwise, leave the bit unchanged.
+- A `supports(...)` method in the crossover and mutation strategy interfaces to declare which chromosome representations each operator supports.
+- An `OperatorCompatibilityValidator` to validate the configured operators before generating the initial population.
+- Runtime checks inside operators to guard against invalid inputs.
+- Additional encoding checks when required. For example, order crossover must validate that its parents contain valid permutations.
 
-Bit-flip mutation requires a binary chromosome. The toolbox must reject attempts to configure it with an integer or floating-point chromosome.
+This separates **representation compatibility** from **encoding validity**. An operator supporting the integer chromosome class does not automatically mean that every possible integer sequence is a valid permutation.
 
-Other mutation operators must respect their own representation and encoding requirements.
+## 8. CVRP Application
 
-### 3.6. Operator Compatibility Validation
+The CVRP application uses the toolbox to find routes that minimize total travel cost while respecting vehicle-capacity constraints.
 
-The toolbox must prevent incompatible genetic operators from being used with a chromosome representation they do not support.
+The problem-specific components provide:
 
-The intended design is:
+- The CVRP instance, including customer information, demands, distances, and vehicle capacity.
+- A chromosome factory that generates candidate solutions.
+- A decoder that converts a chromosome into vehicle routes.
+- A fitness function that evaluates total routing cost and accounts for infeasibility.
+- A feasibility checker that verifies the problem's constraints.
+- A solution printer that displays the final routes and total cost.
 
-- Keep the abstract `Chromosome` class and its `BinaryChromosome`, `IntegerChromosome`, and `FloatChromosome` subclasses.
-- Add a `supports(...)` method to `MutationStrategy` and `CrossoverStrategy`.
-- Validate the configured operators in `GeneticAlgorithm` before generating the initial population.
-- Include runtime checks inside individual operators as a second line of defense.
-- Validate additional encoding requirements when necessary, such as permutation validity for order crossover.
+The toolbox remains independent of these CVRP-specific components, allowing it to be reused for other optimization problems by providing different factories, fitness functions, and feasibility checkers.
 
-An optional `OperatorCompatibilityValidator` class can centralize the compatibility checks. It can be placed in `ga.core` and called by `GeneticAlgorithm`.
 
-A `ChromosomeType` enum may be introduced if useful for representing the supported chromosome types. However, the enum is not required if compatibility can be handled clearly through the existing class hierarchy and interfaces.
-
-These checks should produce clear exceptions describing the incompatible operator and chromosome representation.
-
-### 3.7. Feasibility Checking After Genetic Operations
-
-After crossover and mutation, the resulting individuals are evaluated and checked for feasibility as needed.
-
-The configured infeasibility handler applies the selected handling approach. Fitness values must be updated whenever chromosomes change so that selection and replacement use current evaluations.
-
-### 3.8. Replacement
-
-The toolbox supports two replacement methods:
-
-- **Generational Replacement**
-- **Steady-State Replacement**
-
-Both implement `ReplacementStrategy`.
-
-The configured strategy determines how the current population is updated using offspring and individuals retained from the previous population.
-
-### 3.9. Iteration and Termination
-
-The algorithm repeats the evolutionary process until `maxIterations` is reached.
-
-The general process is:
-
-1. Select parent individuals.
-2. Apply crossover according to `Pc`.
-3. Apply mutation according to the selected mutation strategy and `Pm`.
-4. Evaluate offspring and handle infeasible solutions.
-5. Update the population using the selected replacement strategy.
-6. Repeat until the stopping criterion is met.
-
-After termination, the algorithm returns a `GAResult` containing the optimization result.
-
-## 4. Design Decisions
-
-### 4.1. Chromosome Representations
-
-The toolbox supports three chromosome representations:
-
-- `BinaryChromosome`
-- `IntegerChromosome`
-- `FloatChromosome`
-
-All extend the abstract `Chromosome` class.
-
-`ChromosomeFactory` separates chromosome creation from the core GA. The CVRP-specific factory creates chromosomes suitable for representing CVRP candidate solutions.
-
-Not every genetic operator is applicable to every representation. The toolbox therefore validates operator compatibility before execution and performs runtime checks inside the operators.
-
-Representation type alone may not guarantee compatibility. For example, order crossover requires valid permutation-based chromosomes, not just arbitrary integer sequences.
-
-### 4.2. Strategy-Based Design
-
-Selection, crossover, mutation, and replacement are implemented as separate strategies.
-
-This design allows the core algorithm to delegate operations to their configured implementations without hardcoding all possible methods into a single class.
-
-The `supports(...)` methods in the crossover and mutation interfaces allow the toolbox to verify compatibility before the algorithm starts.
-
-### 4.3. Problem Independence
-
-The interfaces `FitnessFunction` and `FeasibilityChecker` allow the toolbox to support different optimization problems.
-
-The CVRP application supplies `CVRPFitness` and `CVRPFeasibility`, but other problems can provide their own implementations without rewriting the core GA.
-
-The chromosome factory and genetic operators are also supplied through abstractions, allowing problem-specific representations and compatible strategies to be configured.
-
-### 4.4. Configuration Validation
-
-The toolbox validates its configuration before execution to prevent invalid hyperparameters and incompatible components.
-
-Examples include:
-
-- Rejecting probabilities outside the range [0, 1].
-- Rejecting a non-positive population size.
-- Rejecting bit-flip mutation when the chromosome representation is not binary.
-- Rejecting crossover or mutation operators when their representation or encoding requirements are not satisfied.
-
-These checks help detect invalid configurations early and provide clear error messages.
-
-### 4.5. Infeasibility Handling
-
-Penalty-based handling was selected instead of automatically discarding infeasible individuals.
-
-The penalty calculation must be consistent with the optimization objective and the fitness values used by the selection and replacement mechanisms.
-
-## 5. Project Structure
+## 9. Project Structure
 
 ```text
 src/
@@ -254,33 +188,27 @@ src/
 │   │   ├── GAConfig.java
 │   │   ├── GeneticAlgorithm.java
 │   │   ├── GAResult.java
-│   │   └── OperatorCompatibilityValidator.java  (optional)
-│   │
+│   │   └── OperatorCompatibilityValidator.java
 │   ├── problem/
 │   │   ├── FitnessFunction.java
 │   │   └── FeasibilityChecker.java
-│   │
 │   ├── selection/
 │   │   ├── SelectionStrategy.java
 │   │   ├── TournamentSelection.java
 │   │   └── RouletteWheelSelection.java
-│   │
 │   ├── crossover/
 │   │   ├── CrossoverStrategy.java
 │   │   ├── MultiPointCrossover.java
 │   │   └── OrderCrossover.java
-│   │
 │   ├── mutation/
 │   │   ├── MutationStrategy.java
 │   │   ├── BitFlipMutation.java
 │   │   ├── SwapMutation.java
 │   │   └── UniformMutation.java
-│   │
 │   ├── replacement/
 │   │   ├── ReplacementStrategy.java
 │   │   ├── GenerationalReplacement.java
 │   │   └── SteadyStateReplacement.java
-│   │
 │   └── infeasible/
 │       ├── InfeasibilityHandler.java
 │       └── PenaltyHandler.java
@@ -295,13 +223,14 @@ src/
     └── Main.java
 ```
 
-## 6. Implementation Notes
+## 10. Design Principles
 
-- Define default hyperparameter values centrally in `GAConfig`.
-- Allow explicitly supplied values to override defaults.
-- Validate hyperparameters and operator compatibility before running the algorithm.
-- Include runtime checks inside mutation and crossover implementations.
-- Check operator-specific encoding requirements, especially permutation validity for order crossover.
-- Keep `GeneticAlgorithm` independent of CVRP-specific logic.
-- Keep `Main` responsible for configuring and executing the CVRP application and displaying its result.
-- Define the default `maxIterations` value before finalizing the implementation.
+The toolbox follows these principles:
+
+- **Modularity:** Each GA component has a distinct responsibility.
+- **Reusability:** Problem-specific fitness and feasibility logic is supplied through interfaces.
+- **Configurable behavior:** Users can select operators and configure hyperparameters.
+- **Early validation:** Invalid operator combinations are rejected before the algorithm begins.
+- **Constraint awareness:** Feasibility is checked after crossover and again after mutation when mutation occurs.
+- **Population preservation:** Infeasible solutions are penalized rather than immediately discarded.
+- **Separation of concerns:** The CVRP application uses the toolbox but does not contain the general GA implementation.
