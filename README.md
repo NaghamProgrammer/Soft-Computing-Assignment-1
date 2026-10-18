@@ -165,7 +165,7 @@ Order crossover is appropriate only when the chromosome encoding and parent valu
 
 Three mutation strategies are provided:
 
-- **Bit-flip mutation:** For each binary gene, generate a random number \(r \in [0,1]\). If \(r \leq P_m\), flip the bit; otherwise, leave it unchanged.
+- **Bit-flip mutation:** For each binary gene, generate a random number $r \in [0,1]$. If $r \leq P_m$, flip the bit; otherwise, leave it unchanged.
 - **Swap mutation:** Swaps the positions of selected genes.
 - **Uniform mutation:** Replaces selected genes with values sampled uniformly from the permitted range.
 
