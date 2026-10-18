@@ -78,7 +78,44 @@ For example, a CVRP chromosome may initially produce a route whose total demand 
 
 This approach preserves potentially useful genetic material while encouraging the population to move toward feasible solutions.
 
-**Important:** The penalty must be incorporated consistently into fitness evaluation and selection. Since CVRP is a minimization problem, the implementation must ensure that penalized solutions are treated as worse than comparable feasible solutions. The exact penalty calculation should be defined in the infeasibility handler.
+### How the penalty is computed
+
+Each problem decides how severe a constraint violation is, and the toolbox turns that into a penalty in three steps:
+
+1. **`FeasibilityChecker.isFeasible(c)`** says whether the chromosome satisfies the constraints.
+2. **`FeasibilityChecker.violationDegree(c)`** says *how badly* it violates them. This is 0 for a feasible solution and larger for a worse violation.
+3. **`InfeasibilityHandler.adjust(raw, violation, minimize)`** converts the raw fitness and the violation into a penalized fitness.
+
+For a minimization problem such as CVRP, `PenaltyHandler` computes:
+
+```
+penalizedFitness = rawFitness + penaltyFactor * violation
+```
+
+penaltyFactor IS YET TO BE DECIDED, THE PERSON WHO IMPLEMENTS THIS PART EDITS README TO ADD IT
+(For a maximization problem the penalty is subtracted instead.)
+
+**CVRP example.** A vehicle has capacity 15 but its route carries 18 units, so the excess demand is 3. If the route cost is 120 and `penaltyFactor = 10`:
+
+| | Value |
+|---|---|
+| `rawFitness` (route cost) | 120 |
+| `violation` (excess demand) | 3 |
+| `penalizedFitness` | 120 + 10 × 3 = **150** |
+
+A vehicle carrying 25 units has excess 10 and gets 120 + 10 × 10 = 220. The slightly overloaded solution is penalized less, so it stays more competitive and can still reach feasibility through later crossover or mutation.
+
+> **Default behavior of `violationDegree`:** if a problem does not override it, the default returns **1.0 for every infeasible solution**. The penalty is then effectively **constant** (`rawFitness + penaltyFactor`). This is still a valid penalty method, but a weaker one, because it cannot tell a slight violation from a severe one. `CVRPFeasibility` overrides `violationDegree` to return the total excess demand over vehicle capacity, so CVRP gets the proportional penalty described above.
+
+### How penalized fitness is used
+
+Every chromosome stores three values:
+
+- `rawFitness`: the true objective value (for CVRP, the total route distance), used when reporting the final solution.
+- `penalizedFitness`: `rawFitness` after the penalty. It is equal to `rawFitness` for feasible chromosomes.
+- `quality`: a direction-independent score where higher is always better (`-penalizedFitness` when minimizing). Selection and replacement compare chromosomes only through `quality`.
+
+The GA enforces that a penalty must make a solution **worse** than its raw fitness, and it raises an error otherwise. Penalties are recomputed from the chromosome's current genes after crossover and again after mutation, so a solution repaired by mutation loses its penalty.
 
 ## 4. GA Configuration
 
