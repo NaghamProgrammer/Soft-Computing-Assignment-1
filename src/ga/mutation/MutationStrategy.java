@@ -1,9 +1,7 @@
 package ga.mutation;
 
 import java.util.Random;
-
-// Stub
-class Chromosome {}
+import ga.core.Chromosome;
 
 public interface MutationStrategy {
     // Determines if this mutation strategy can be applied to the given chromosome
