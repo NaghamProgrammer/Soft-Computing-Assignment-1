@@ -12,7 +12,7 @@ public class BitFlipMutation implements MutationStrategy {
 
     @Override
     public Chromosome mutate(Chromosome chromosome, double pm, Random random) {
-        requireSupports(chromosome);
+        ensureSupported(chromosome);
         // Create a copy of the chromosome to avoid modifying the original
         BinaryChromosome mutatedChromosome = (BinaryChromosome) chromosome.copy();
 

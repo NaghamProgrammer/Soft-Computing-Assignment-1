@@ -11,7 +11,7 @@ public interface MutationStrategy {
     Chromosome mutate(Chromosome chromosome, double pm, Random random);
 
     // Runtime check to guard against unsupported chromosome types
-    default void requireSupports(Chromosome chromosome) {
+    default void ensureSupported(Chromosome chromosome) {
         if (!supports(chromosome)) {
             throw new IllegalArgumentException(chromosome.getClass().getSimpleName() + " is not supported by " + this.getClass().getSimpleName());
         }

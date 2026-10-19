@@ -16,7 +16,7 @@ public class SwapMutation implements MutationStrategy {
 
     @Override
     public Chromosome mutate(Chromosome chromosome, double pm, Random random) {
-        requireSupports(chromosome);
+        ensureSupported(chromosome);
         if (pm < 0 || pm > 1) {
             throw new IllegalArgumentException("Mutation probability pm must be in the range [0, 1]");
         }

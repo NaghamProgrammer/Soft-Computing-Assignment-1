@@ -14,7 +14,7 @@ public class UniformMutation implements MutationStrategy {
 
     @Override
     public Chromosome mutate(Chromosome chromosome, double pm, Random random) {
-        requireSupports(chromosome);
+        ensureSupported(chromosome);
         // Create a copy of the chromosome to avoid modifying the original
         Chromosome mutatedChromosome = chromosome.copy();
 
