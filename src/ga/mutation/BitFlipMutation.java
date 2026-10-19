@@ -13,17 +13,18 @@ public class BitFlipMutation implements MutationStrategy {
     @Override
     public Chromosome mutate(Chromosome chromosome, double pm, Random random) {
         requireSupports(chromosome);
-        BinaryChromosome binaryChromosome = (BinaryChromosome) chromosome;
         // Clone the genes to avoid modifying the original chromosome as it might be reused across different generations
-        boolean[] genes = binaryChromosome.getGenes().clone();
+        BinaryChromosome mutatedChromosome = (BinaryChromosome) chromosome.copy();
 
-        // Flip each gene with probability pm
-        for (int i = 0; i < genes.length; i++) {
+        // Iterate through each gene in the chromosome
+        for (int i = 0; i < mutatedChromosome.length(); i++) {
+            // Apply mutation with probability pm
             if (random.nextDouble() < pm) {
-                genes[i] = !genes[i];
+                // Flip the bit at index i
+                mutatedChromosome.flip(i);
             }
         }
 
-        return new BinaryChromosome(genes);
+        return mutatedChromosome;
     }
 }
