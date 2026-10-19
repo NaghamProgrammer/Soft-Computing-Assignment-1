@@ -25,7 +25,7 @@ public class SwapMutation implements MutationStrategy {
             return chromosome.copy();
         }
 
-        // Clone the genes to avoid modifying the original chromosome as it might be reused across different generations
+        // Create a copy of the chromosome to avoid modifying the original
         Chromosome mutatedChromosome = chromosome.copy();
 
         // Iterate through each gene and apply mutation with probability pm
