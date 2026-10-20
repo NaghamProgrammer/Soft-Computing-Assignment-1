@@ -33,15 +33,15 @@ public class SteadyStateReplacement implements ReplacementStrategy {
         Random random = new Random();
 
         // Create a copy of the population members to avoid modifying the original
-        List<Chromosome> newChromosome = new ArrayList<>(population.getMembers());
+        List<Chromosome> newPopulation = new ArrayList<>(population.getMembers());
 
         List<Integer> targetIndices = new ArrayList<>();
         Set<Chromosome> seenParents = new HashSet<>();
 
         // Select K parents from the population
         for (int i = 0; i < k; i++) {
-            int randomIndex = random.nextInt(newChromosome.size());
-            Chromosome parent = newChromosome.get(randomIndex);
+            int randomIndex = random.nextInt(newPopulation.size());
+            Chromosome parent = newPopulation.get(randomIndex);
 
             // If the same individual was selected more than once it frees only one slot.
             if (!seenParents.contains(parent)) {
@@ -57,9 +57,9 @@ public class SteadyStateReplacement implements ReplacementStrategy {
         // Each offspring takes the population slot of the i-th distinct selected parent.
         for (int i = 0; i < replacements; i++) {
             int popIndex = targetIndices.get(i);
-            newChromosome.set(popIndex, offspring[i]);
+            newPopulation.set(popIndex, offspring[i]);
         }
 
-        return new Population(newChromosome);
+        return new Population(newPopulation);
     }
 }
