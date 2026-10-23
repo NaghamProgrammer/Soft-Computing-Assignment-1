@@ -16,4 +16,18 @@ public class OperatorCompatibilityValidator {
             );
         }
     }
+
+    public static void validate(GAConfig config) {
+    if (config.getChromosomeFactory() == null || config.getFitnessFunction() == null
+            || config.getSelection() == null || config.getCrossover() == null
+            || config.getMutation() == null || config.getReplacement() == null) {
+        throw new IllegalArgumentException("GAConfig is missing a required component.");
+    }
+    if (config.getFeasibilityChecker() != null && config.getInfeasibilityHandler() == null) {
+        throw new IllegalArgumentException("A FeasibilityChecker needs an InfeasibilityHandler.");
+    }
+    Chromosome sample = config.getChromosomeFactory().create(new java.util.Random());
+    validateCrossover(sample, config.getCrossover());
+    config.getMutation().ensureSupported(sample);
+}
 }
