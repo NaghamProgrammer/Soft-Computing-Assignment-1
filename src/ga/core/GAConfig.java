@@ -11,7 +11,7 @@ import ga.selection.SelectionStrategy;
 
 public final class GAConfig {
 
-    public static final int DEFAULT_POP_SIZE = 50;
+    public static final int DEFAULT_POP_SIZE = 100;
     public static final double DEFAULT_CROSSOVER_PROBABILITY = 0.9;
     public static final double DEFAULT_MUTATION_PROBABILITY = 0.05;
     public static final int DEFAULT_MAX_ITERATIONS = 500;
