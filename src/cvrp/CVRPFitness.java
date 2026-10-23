@@ -1,8 +1,10 @@
 package cvrp;
+
 import ga.core.Chromosome;
+import ga.problem.FitnessFunction; 
 import java.util.List;
 
-public class CVRPFitness {
+public class CVRPFitness implements FitnessFunction { 
 
     private final CVRPInstance instance;
     private final CVRPDecoder decoder;
@@ -12,7 +14,8 @@ public class CVRPFitness {
         this.decoder = decoder;
     }
 
-    public double evaluate(Chromosome chromosome) {
+    @Override
+    public double evaluateFitness(Chromosome chromosome) {
         List<List<Integer>> routes = decoder.decode(chromosome);
 
         double totalDistance = 0.0;
