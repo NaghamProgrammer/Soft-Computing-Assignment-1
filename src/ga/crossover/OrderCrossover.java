@@ -60,8 +60,8 @@ public class OrderCrossover implements CrossoverStrategy {
         Set<Object> copiedGenes = new HashSet<>();
 
         for (int i = start; i <= end; i++) {
-            child.setGeneFrom(i, p1, i);
-            copiedGenes.add(((IntegerChromosome) p1).getGene(i));
+        child.setGeneFrom(i, p1, i);
+        copiedGenes.add(((IntegerChromosome) p1).getGene(i));
         }
 
         int currentChildIdx = (end + 1) % length;
@@ -71,8 +71,8 @@ public class OrderCrossover implements CrossoverStrategy {
             Object geneFromP2 = ((IntegerChromosome) p2).getGene(currentP2Idx);
 
             if (!copiedGenes.contains(geneFromP2)) {
-                ((IntegerChromosome) child).setGene(currentChildIdx, geneFromP2);
-                currentChildIdx = (currentChildIdx + 1) % length;
+            child.setGeneFrom(currentChildIdx, p2, currentP2Idx);
+            currentChildIdx = (currentChildIdx + 1) % length;
             }
 
             currentP2Idx = (currentP2Idx + 1) % length;
