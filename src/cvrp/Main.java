@@ -1,4 +1,5 @@
 package cvrp;
+
 import ga.core.ChromosomeFactory;
 import ga.core.GAConfig;
 import ga.core.GAResult;
@@ -6,36 +7,25 @@ import ga.core.GeneticAlgorithm;
 import ga.crossover.OrderCrossover;
 import ga.infeasible.PenaltyHandler;
 import ga.mutation.SwapMutation;
-import ga.problem.FitnessFunction;
-import ga.replacement.GenerationalReplacement; 
+import ga.replacement.GenerationalReplacement;
 import ga.selection.TournamentSelection;
 
-
+/**
+ * Solves the CVRP example with our GA toolbox and prints the best routes.
+ * All configuration is done here in code; the program needs no user input.
+ */
 public class Main {
 
     public static void main(String[] args) {
 
-        
         CVRPInstance instance = createExampleInstance();
         CVRPDecoder decoder = new CVRPDecoder(instance);
         ChromosomeFactory factory = new CVRPChromosomeFactory(decoder);
-        // CVRPFitness (teammate's class) does not implement FitnessFunction and has a void evaluate(),
-        // so it is wrapped: evaluate() runs, then the raw distance it stored is returned to the GA.
-        // The GA recomputes feasibility and the penalty itself and overwrites the stored values.
-        CVRPFitness cvrpFitness = new CVRPFitness(instance, decoder);
-        FitnessFunction fitness = c -> {
-            cvrpFitness.evaluate(c);
-            return c.getRawFitness();
-        };
+        CVRPFitness fitness = new CVRPFitness(instance, decoder);
         CVRPFeasibility feasibility = new CVRPFeasibility(decoder);
 
         //GA configuration
         GAConfig config = GAConfig.builder()
-                // hyperparameters
-                .popSize(100)
-                .crossoverProbability(GAConfig.DEFAULT_CROSSOVER_PROBABILITY)
-                .mutationProbability(GAConfig.DEFAULT_MUTATION_PROBABILITY)
-                .maxIterations(500)
                 .minimize(true)// CVRP minimizes total distance
                 // problem
                 .chromosomeFactory(factory)
@@ -57,7 +47,6 @@ public class Main {
                 + ", time: " + result.getElapsedMillis() + " ms");
     }
 
-    
     private static CVRPInstance createExampleInstance() {
         int[][] distances = {
             {   0, 548, 776, 696, 582, 274, 502, 194, 308, 194, 536, 502, 388, 354, 468, 776, 662},
