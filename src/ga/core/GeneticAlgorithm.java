@@ -51,7 +51,7 @@ public class GeneticAlgorithm {
         for (int iter = 1; iter <= config.getMaxIterations(); iter++) {
             List<Chromosome> offspring = generateOffspring(population, rng);
 
-            Population next = config.getReplacement().replace(population, offspring, rng);
+            Population next = config.getReplacement().replace(population, offspring.toArray(new Chromosome[0])); 
             if (next == null || next.size() != config.getPopSize()) {
                 throw new IllegalStateException("ReplacementStrategy must return a population of size " + config.getPopSize() + " but returned " + (next == null ? "null" : String.valueOf(next.size())));
             }
@@ -77,15 +77,19 @@ public class GeneticAlgorithm {
         List<Chromosome> offspring = new ArrayList<>(target + 1);
 
         while (offspring.size() < target) {
-            Chromosome p1 = config.getSelection().select(population, rng);
-            Chromosome p2 = config.getSelection().select(population, rng);
-
-            Chromosome[] children;
-            if (rng.nextDouble() < config.getCrossoverProbability()) {
-                children = config.getCrossover().crossover(p1, p2, rng);
-                if (children == null || children.length == 0) {
-                    throw new IllegalStateException("CrossoverStrategy returned no offspring");
-                }
+                //selection only receives the list of members (the strategies keep their own Random)
+                Chromosome p1 = config.getSelection().select(population.getMembers());
+                Chromosome p2 = config.getSelection().select(population.getMembers());
+            
+            
+                Chromosome[] children;
+                if (rng.nextDouble() < config.getCrossoverProbability()) {
+                    //crossover returns a List, so it is checked and converted to an array for the loops below
+                    List<Chromosome> produced = config.getCrossover().crossover(p1, p2);
+                    if (produced == null || produced.isEmpty()) {
+                        throw new IllegalStateException("CrossoverStrategy returned no offspring");
+                    }
+                children = produced.toArray(new Chromosome[0]);
                 //feasibility check + penalty right after crossover
                 for (Chromosome child : children) evaluateIfStale(child);
             } else {
@@ -95,11 +99,11 @@ public class GeneticAlgorithm {
 
             for (Chromosome child : children) {
                 if (offspring.size() >= target) break;
-                //The mutation decides gene-by-gene using Pm.
-                config.getMutation().mutate(child, config.getMutationProbability(), rng);
-                //re-check feasibility only if mutation actually changed the chromosome
-                evaluateIfStale(child);
-                offspring.add(child);
+                //The mutation decides gene-by-gene using Pm and RETURNS the mutated chromosome, so the returned one must be used
+                Chromosome mutated = config.getMutation().mutate(child, config.getMutationProbability(), rng);
+                //re-check feasibility only if mutation actually changed the chromosome (a changed one is no longer evaluated)
+                evaluateIfStale(mutated);
+                offspring.add(mutated);
             }
         }
         return offspring;
@@ -115,7 +119,7 @@ public class GeneticAlgorithm {
     private void evaluate(Chromosome c) {
         boolean minimize = config.isMinimize();
 
-        double raw = config.getFitnessFunction().evaluate(c);
+        double raw = config.getFitnessFunction().evaluateFitness(c);
         if (Double.isNaN(raw) || Double.isInfinite(raw)) {
             throw new IllegalStateException("FitnessFunction returned an infinite value for " + c);
         }
