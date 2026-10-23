@@ -23,13 +23,22 @@ public class MultiPointCrossover implements CrossoverStrategy {
     }
 
     @Override
+    public boolean supports(Chromosome chromosome) {
+        return chromosome != null;
+    }
+
+    @Override
     public List<Chromosome> crossover(Chromosome parent1, Chromosome parent2) {
+
+        if (!supports(parent1) || !supports(parent2)) {
+            throw new IllegalArgumentException("MultiPointCrossover does not support null or invalid chromosomes.");
+        }
+
         //lenght=6
         int length = parent1.length();
 
         Chromosome child1 = parent1.copy();
         Chromosome child2 = parent2.copy();
-
 
         int[] points = new int[numPoints]; //points==[,]
 
