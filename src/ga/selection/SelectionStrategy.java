@@ -1,3 +1,5 @@
+package ga.selection;
+
 import ga.core.Chromosome;
 import java.util.List;
 
