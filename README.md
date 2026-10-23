@@ -122,12 +122,12 @@ The algorithm uses configurable hyperparameters with defaults. If a problem does
 
 | Hyperparameter | Default |
 |---|---:|
-| Population size (`popSize`) | 50 |
+| Population size (`popSize`) | 100 |
 | Crossover probability (`Pc`) | 0.9 |
 | Mutation probability (`Pm`) | 0.05 |
 | Maximum iterations (`maxIterations`) | 500 |
 
-The values for population size, crossover probability, and mutation probability follow the values chosen from the lecture material (Lec 2 Slide 10).
+The values for crossover probability, and mutation probability follow the values chosen from the lecture material (Lec 2 Slide 10), the slides also mention the suggested population size is 50 but when we tested it practically 100 did better.
 
 Configuration is performed in code. The configuration is validated before the algorithm begins, including checking that the selected operators support the chosen chromosome representation.
 
